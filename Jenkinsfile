@@ -40,10 +40,21 @@ pipeline {
             }
         }
 
+        stage('Build images') {
+            steps {
+                sh 'docker build -t biblio-backend:build-${BUILD_NUMBER} backend'
+                sh 'docker build -t biblio-frontend:build-${BUILD_NUMBER} frontend'
+            }
+        }
+
         stage('Load Minikube') {
             steps {
                 sh 'minikube image load biblio-backend:build-${BUILD_NUMBER}'
                 sh 'minikube image load biblio-frontend:build-${BUILD_NUMBER}'
+                sh '''
+                    minikube image ls | grep "biblio-backend:build-${BUILD_NUMBER}"
+                    minikube image ls | grep "biblio-frontend:build-${BUILD_NUMBER}"
+                '''
             }
         }
 
