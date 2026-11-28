@@ -17,4 +17,4 @@ k8s/01-secret.yaml
 .vscode/
 *.iml
 .DS_Store
-Thumbs.db
+Thumbs.db*.war
