@@ -65,7 +65,7 @@ pipeline {
                                   -f k8s/10-db.yaml -f k8s/40-backup.yaml
                     sed "s|biblio-backend:[A-Za-z0-9._-]*|biblio-backend:build-${BUILD_NUMBER}|" k8s/20-backend.yaml | kubectl apply -f -
                     sed "s|biblio-frontend:[A-Za-z0-9._-]*|biblio-frontend:build-${BUILD_NUMBER}|" k8s/30-frontend.yaml | kubectl apply -f -
-                    kubectl -n $NS rollout status deploy/backend --timeout=240s
+                    kubectl -n $NS rollout status deploy/backend --timeout=600s
                     kubectl -n $NS rollout status deploy/frontend --timeout=120s
                 '''
             }
