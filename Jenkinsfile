@@ -67,6 +67,7 @@ pipeline {
                     sed "s|biblio-frontend:[A-Za-z0-9._-]*|biblio-frontend:build-${BUILD_NUMBER}|" k8s/30-frontend.yaml | kubectl apply -f -
                     kubectl -n $NS rollout status deploy/backend --timeout=600s
                     kubectl -n $NS rollout status deploy/frontend --timeout=120s
+                    kubectl -n $NS annotate deploy/backend kubernetes.io/change-cause="build-${BUILD_NUMBER}" --overwrite
                 '''
             }
         }
