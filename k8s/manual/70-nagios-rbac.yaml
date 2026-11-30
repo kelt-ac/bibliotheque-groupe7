@@ -3,3 +3,9 @@ kind: Namespace
 metadata: 
   name: monitoring
 ---
+apiVersion: v1 
+kind: ServiceAccount
+metadata: 
+  name: nagios
+  namespace: monitoring
+---
