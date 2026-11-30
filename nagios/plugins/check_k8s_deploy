@@ -4,7 +4,7 @@ export KUBECONFIG=${KUBECONFIG:-/etc/nagios4/k8s.kubeconfig}
 export KUBECACHEDIR=/var/tmp/nagios-kubecache
 KUBECTL=${KUBECTL:-/usr/local/bin/kubectl}
 DEP=$1; NS=${2:-biblio}
-[ -n "$DEP" ] || {echo "UNKNOWN - usage : check_k8s_deploy DEPLOYMENT [NAMESPACE]"; exit 3; }
+[ -n "$DEP" ] || { echo "UNKNOWN - usage : check_k8s_deploy DEPLOYMENT [NAMESPACE]"; exit 3; }
 
 OUT=$("$KUBECTL" -n "$NS" get deployment "$DEP" \
     -o jsonpath='{.spec.replicas},{.status.readyReplicas},{.status.updatedReplicas}' 2>&1) \
