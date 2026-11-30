@@ -22,12 +22,18 @@ if [ -z "$LAST" ]; then
     echo "CRITICAL - aucune sauvegarde reussie enregistree$NOTE"; exit 2
 fi
 TS=$(date -d "$LAST" +%s 2>/dev/null) || { echo "UNKNOWN - date illisible : $LAST"; exit 3; }
-AGE=$(( $ (date +%s) - TS ))
+AGE=$(( $(date +%s) - TS ))
 [ "$AGE" -lt 0 ] && AGE=0
 
-PERF="age=${AGE}s;$WARN;$CRAT;0"
+PERF="age=${AGE}s;$WARN;$CRIT;0"
 TXT="derniere sauvegarde reussie il y a ${AGE}s (seuils ${WARN}s/${CRIT}s)$NOTE"
-if      [ "$AGE" -ge "$CRIT" ]; then echo "CRITICAL - $TXT | $PERF"; exit 2
-elif    [ "$AGE" -ge "$WARN" ]; then echo "WARNING -$TXT | $PERF"; exit 1
+if [ "$AGE" -ge "$CRIT" ]; then 
+    echo "CRITICAL - $TXT | $PERF"; 
+    exit 2
+elif [ "$AGE" -ge "$WARN" ]; then 
+    echo "WARNING - $TXT | $PERF"; 
+    exit 1
 fi
-echo "OK - $TXT | $PERF"; exit 0
+
+echo "OK - $TXT | $PERF"; 
+exit 0
