@@ -1,0 +1,58 @@
+#!/bin/bash
+# check_backup_age : alerte si la derniere sauvegarde reussie est trop ancienne
+# usage : check_backup_age [NAMESPACE] [CRONJOB] [WARN_SECONDES] [CRIT_SECONDES]
+export KUBECONFIG=${KUBECONFIG:-/etc/nagios4/k8s.kubeconfig}
+export KUBECACHEDIR=/var/tmp/nagios-kubecache
+
+KUBECTL=${KUBECTL:-/usr/local/bin/kubectl}
+NS=${1:-biblio} 
+CJ=${2:-db-backup} 
+WARN=${3:-240}
+CRIT=${4:-420}
+
+case "$WARN$CRIT" in 
+    *[!0-9]*) echo "UNKNOWN - seuils invalides (entiers attendus)"; exit 3 ;;
+esac
+[ "$WARN" -lt "$CRIT" ] || { 
+    echo "UNKNOWN - WARN doit etre inferieur a CRIT" 
+    exit 3 
+}
+
+OUT=$("$KUBECTL" -n "$NS" get cronjob "$CJ" \
+    -o jsonpath='{.status.lastSuccessfulTime},{.spec.suspend}' 2>&1) || { 
+    echo "UNKNOWN - $(echo "$OUT" | head -n 1)" 
+    exit 3 
+}
+
+IFS=, read -r LAST SUSP <<< "$OUT"
+NOTE="" 
+[ "$SUSP" = "true" ] && NOTE=" - CronJob suspendu"
+
+if [ -z "$LAST" ]; then
+    echo "CRITICAL - aucune sauvegarde reussie enregistree$NOTE"
+    exit 2
+fi
+
+TS=$(date -d "$LAST" +%s 2>/dev/null) || { 
+    echo "UNKNOWN - date illisible : $LAST"
+    exit 3 
+}
+
+NOW=$(date +%s)
+AGE=$((NOW - TS))
+
+[ "$AGE" -lt 0 ] && AGE=0
+
+PERF="age=${AGE}s;$WARN;$CRIT;0"
+TXT="derniere sauvegarde reussie il y a ${AGE}s (seuils ${WARN}s/${CRIT}s)$NOTE"
+
+if [ "$AGE" -ge "$CRIT" ]; then 
+    echo "CRITICAL - $TXT | $PERF" 
+    exit 2
+elif [ "$AGE" -ge "$WARN" ]; then 
+    echo "WARNING - $TXT | $PERF" 
+    exit 1
+fi
+
+echo "OK - $TXT | $PERF"
+exit 0

@@ -1,0 +1,47 @@
+#!/bin/bash
+# check_k8s_deploy : replicas prets et mis a jour d'un Deployment
+
+export KUBECONFIG=${KUBECONFIG:-/etc/nagios4/k8s.kubeconfig}
+export KUBECACHEDIR=/var/tmp/nagios-kubecache
+
+KUBECTL=${KUBECTL:-/usr/local/bin/kubectl}
+DEP=$1
+NS=${2:-biblio}
+
+if [ -z "$DEP" ]; then
+    echo "UNKNOWN - usage : check_k8s_deploy DEPLOYMENT [NAMESPACE]"
+    exit 3
+fi
+
+OUT=$("$KUBECTL" -n "$NS" get deployment "$DEP" \
+    -o jsonpath='{.spec.replicas},{.status.readyReplicas},{.status.updatedReplicas}' 2>&1) || {
+    echo "UNKNOWN - $(echo "$OUT" | head -n 1)"
+    exit 3
+}
+
+IFS=, read -r WANT READY UPD <<< "$OUT"
+WANT=${WANT:-1}
+READY=${READY:-0}
+UPD=${UPD:-0}
+
+case "$WANT$READY$UPD" in
+    *[!0-9]*)
+        echo "UNKNOWN - valeurs Kubernetes invalides : $OUT"
+        exit 3
+        ;;
+esac
+
+PERF="ready=$READY;$WANT;1;0;$WANT"
+
+if [ "$READY" -eq 0 ] && [ "$WANT" -gt 0 ]; then
+    echo "CRITICAL - $DEP : 0/$WANT prets | $PERF"
+    exit 2
+elif [ "$READY" -lt "$WANT" ]; then
+    echo "WARNING - $DEP : $READY/$WANT prets | $PERF"
+    exit 1
+elif [ "$UPD" -lt "$WANT" ]; then
+    echo "WARNING - $DEP : mise a jour bloquee ($UPD/$WANT a jour) | $PERF"
+    exit 1
+fi
+echo "OK - $DEP : $READY/$WANT prets, $UPD a jour | $PERF"
+exit 0
