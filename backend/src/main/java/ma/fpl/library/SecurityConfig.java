@@ -34,7 +34,7 @@ public class SecurityConfig {
     http.csrf(c -> c.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
-            .requestMatchers("/actuator/health/**", "/api/auth/login", "/api/auth/register").permitAll()
+            .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/api/auth/login", "/api/auth/register").permitAll()
             .requestMatchers("/api/auth/password").hasAnyRole("READER", "LIBRARIAN")
             .requestMatchers(HttpMethod.GET, "/api/books").permitAll()          // catalogue public
             .requestMatchers("/api/loans/mine").hasAnyRole("READER", "LIBRARIAN")
